@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -26,17 +27,35 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
 
     private static final int BG_COLOR = Color.rgb(15, 17, 21);
     private static final int CARD_COLOR = Color.rgb(25, 29, 36);
+    private static final int CHIP_BG = Color.rgb(34, 40, 50);
     private static final int ACCENT_COLOR = Color.rgb(79, 140, 255);
     private static final int SUCCESS_COLOR = Color.rgb(52, 211, 153);
     private static final int WARN_COLOR = Color.rgb(251, 191, 36);
     private static final int TEXT_PRIMARY = Color.rgb(240, 243, 248);
     private static final int TEXT_SECONDARY = Color.rgb(154, 164, 178);
+
+    private static final int[] STYLE_IDS = new int[] {
+            Prefs.STYLE_CLASSIC,
+            Prefs.STYLE_IPHONE,
+            Prefs.STYLE_ANDROID,
+            Prefs.STYLE_NEON,
+            Prefs.STYLE_MINIMAL
+    };
+
+    private static final String[] STYLE_LABELS = new String[] {
+            "Classic",
+            "iPhone",
+            "Android",
+            "Neon",
+            "Minimal"
+    };
 
     private TextView statusTitle;
     private TextView statusSubtitle;
@@ -45,10 +64,14 @@ public class MainActivity extends Activity {
     private TextView sizeValueText;
     private AssistiveBallView previewBall;
 
+    private final List<View> styleChips = new ArrayList<>();
+    private final List<View> emojiChips = new ArrayList<>();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(buildContentView());
+        updateSelectionHighlights();
     }
 
     @Override
@@ -121,16 +144,109 @@ public class MainActivity extends Activity {
 
         LinearLayout previewBox = new LinearLayout(this);
         previewBox.setGravity(Gravity.CENTER);
-        int previewHeight = dp(112);
         previewBall = new AssistiveBallView(this);
         int initialSizePx = dp(Prefs.getSizeDp(this));
+        previewBall.setStyle(Prefs.getStyle(this));
+        previewBall.setEmoji(Prefs.getEmoji(this));
         previewBall.setIdleOpacityPercent(Prefs.getOpacity(this));
         previewBox.addView(previewBall, new LinearLayout.LayoutParams(initialSizePx, initialSizePx));
         LinearLayout.LayoutParams boxLp = matchWrap();
-        boxLp.height = previewHeight;
+        boxLp.height = dp(112);
         previewCard.addView(previewBox, boxLp);
 
         addCardToRoot(root, previewCard);
+
+        // Style picker card
+        LinearLayout styleCard = createCard();
+
+        TextView styleHeading = new TextView(this);
+        styleHeading.setText("Ball Style");
+        styleHeading.setTextColor(TEXT_PRIMARY);
+        styleHeading.setTextSize(15);
+        styleHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        styleCard.addView(styleHeading);
+
+        HorizontalScrollView styleScroll = new HorizontalScrollView(this);
+        styleScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout styleRow = new LinearLayout(this);
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
+        styleRow.setPadding(0, dp(12), 0, dp(6));
+
+        for (int i = 0; i < STYLE_IDS.length; i++) {
+            final int styleId = STYLE_IDS[i];
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(10), dp(10), dp(10), dp(8));
+
+            AssistiveBallView mini = new AssistiveBallView(this);
+            mini.setStyle(styleId);
+            mini.setIdleOpacityPercent(95);
+            int miniSize = dp(42);
+            chip.addView(mini, new LinearLayout.LayoutParams(miniSize, miniSize));
+
+            TextView label = new TextView(this);
+            label.setText(STYLE_LABELS[i]);
+            label.setTextColor(TEXT_PRIMARY);
+            label.setTextSize(11);
+            LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            lblLp.topMargin = dp(6);
+            chip.addView(label, lblLp);
+
+            chip.setOnClickListener(v -> {
+                Prefs.setStyle(this, styleId);
+                previewBall.setStyle(styleId);
+                updateSelectionHighlights();
+            });
+
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                    dp(72), ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            chipLp.rightMargin = dp(8);
+            styleRow.addView(chip, chipLp);
+            styleChips.add(chip);
+        }
+        styleScroll.addView(styleRow);
+        styleCard.addView(styleScroll, matchWrap());
+
+        // Emoji picker row
+        TextView emojiHeading = new TextView(this);
+        emojiHeading.setText("Emoji Balls");
+        emojiHeading.setTextColor(TEXT_SECONDARY);
+        emojiHeading.setTextSize(12);
+        LinearLayout.LayoutParams emHeadLp = matchWrap();
+        emHeadLp.topMargin = dp(10);
+        styleCard.addView(emojiHeading, emHeadLp);
+
+        HorizontalScrollView emojiScroll = new HorizontalScrollView(this);
+        emojiScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout emojiRow = new LinearLayout(this);
+        emojiRow.setOrientation(LinearLayout.HORIZONTAL);
+        emojiRow.setPadding(0, dp(8), 0, dp(2));
+
+        for (final String emoji : Prefs.EMOJI_OPTIONS) {
+            TextView chip = new TextView(this);
+            chip.setText(emoji);
+            chip.setTextSize(22);
+            chip.setGravity(Gravity.CENTER);
+            chip.setOnClickListener(v -> {
+                Prefs.setEmoji(this, emoji);
+                previewBall.setEmoji(emoji);
+                previewBall.setStyle(Prefs.STYLE_EMOJI);
+                updateSelectionHighlights();
+            });
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+            chipLp.rightMargin = dp(8);
+            emojiRow.addView(chip, chipLp);
+            emojiChips.add(chip);
+        }
+        emojiScroll.addView(emojiRow);
+        styleCard.addView(emojiScroll, matchWrap());
+
+        addCardToRoot(root, styleCard);
 
         // Controls card
         LinearLayout controlsCard = createCard();
@@ -212,7 +328,6 @@ public class MainActivity extends Activity {
         Button resetBtn = createOutlineButton("Reset Bubble Position");
         resetBtn.setOnClickListener(v -> {
             Prefs.resetPosition(this);
-            // Trigger preference listener cleanly if service is active
             int screenW = getResources().getDisplayMetrics().widthPixels;
             int screenH = getResources().getDisplayMetrics().heightPixels;
             int ballPx = dp(Prefs.getSizeDp(this));
@@ -239,6 +354,30 @@ public class MainActivity extends Activity {
         root.addView(footNote, footLp);
 
         return scroll;
+    }
+
+    private void updateSelectionHighlights() {
+        int currentStyle = Prefs.getStyle(this);
+        String currentEmoji = Prefs.getEmoji(this);
+
+        for (int i = 0; i < styleChips.size(); i++) {
+            boolean selected = (STYLE_IDS[i] == currentStyle);
+            styleChips.get(i).setBackground(createChipBackground(selected, dp(12)));
+        }
+        for (int i = 0; i < emojiChips.size(); i++) {
+            boolean selected = (currentStyle == Prefs.STYLE_EMOJI && Prefs.EMOJI_OPTIONS[i].equals(currentEmoji));
+            emojiChips.get(i).setBackground(createChipBackground(selected, dp(12)));
+        }
+    }
+
+    private GradientDrawable createChipBackground(boolean selected, int radiusPx) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(selected ? Color.rgb(34, 46, 68) : CHIP_BG);
+        bg.setCornerRadius(radiusPx);
+        if (selected) {
+            bg.setStroke(dp(2), ACCENT_COLOR);
+        }
+        return bg;
     }
 
     private LinearLayout createCard() {
