@@ -115,6 +115,11 @@ public class AssistiveBallService extends AccessibilityService
         }
         if (Prefs.KEY_OPACITY.equals(key)) {
             ballView.setIdleOpacityPercent(Prefs.getOpacity(this));
+        } else if (Prefs.KEY_STYLE.equals(key)) {
+            ballView.setStyle(Prefs.getStyle(this));
+        } else if (Prefs.KEY_EMOJI.equals(key)) {
+            ballView.setEmoji(Prefs.getEmoji(this));
+            ballView.setStyle(Prefs.getStyle(this));
         } else if (Prefs.KEY_SIZE_DP.equals(key)) {
             ballSizePx = dpToPx(Prefs.getSizeDp(this));
             params.width = ballSizePx;
@@ -169,6 +174,8 @@ public class AssistiveBallService extends AccessibilityService
         clampPosition();
 
         ballView = new AssistiveBallView(this);
+        ballView.setStyle(Prefs.getStyle(this));
+        ballView.setEmoji(Prefs.getEmoji(this));
         ballView.setIdleOpacityPercent(Prefs.getOpacity(this));
         ballView.setContentDescription("Assistive Ball");
         ballView.setOnTouchListener((v, event) -> handleTouch(event));
