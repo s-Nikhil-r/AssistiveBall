@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer frosted ring -->
+    <path
+        android:fillColor="#2EFFFFFF"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeWidth="2.8"
+        android:pathData="M54,28 A26,26 0 1,1 53.99,28 Z" />
+    <!-- Middle concentric ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeWidth="2.2"
+        android:pathData="M54,39 A15,15 0 1,1 53.99,39 Z" />
+    <!-- Bright inner dot -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,45.5 A8.5,8.5 0 1,1 53.99,45.5 Z" />
+    <!-- Subtle blue accent arc dot indicator -->
+    <path
+        android:fillColor="#FF4F8CFF"
+        android:pathData="M54,28 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+</vector>
