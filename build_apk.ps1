@@ -36,8 +36,8 @@ Write-Host "2. Linking resources & generating R.java (aapt2 link)..."
     --java $genDir `
     --min-sdk-version 26 `
     --target-sdk-version 34 `
-    --version-code 1 `
-    --version-name "1.0.0" `
+    --version-code 2 `
+    --version-name "1.1.0" `
     -o $unsignedApk `
     $resZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
